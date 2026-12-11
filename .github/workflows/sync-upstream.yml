@@ -1,0 +1,29 @@
+name: Sync fork with upstream
+
+# Merges jdeath/CheckRoyalCaribbeanPrice main into this fork's main every hour.
+# Uses GitHub's merge-upstream API, which fast-forwards or creates a merge commit,
+# so this fork's own commits are kept. A conflict makes the run fail (GitHub emails
+# you): sync by hand with the "Sync fork" button or a local merge.
+# The built-in token cannot change files under .github/workflows/: if an upstream
+# commit does, that sync fails too and needs one manual sync.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    # Only in the fork: never in upstream or in forks of this fork
+    if: github.repository == 'JTris1/CheckRoyalCaribbeanPrice'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge upstream main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api -X POST "repos/${{ github.repository }}/merge-upstream" -f branch=main \
+            --jq '"\(.merge_type): \(.message)"'
